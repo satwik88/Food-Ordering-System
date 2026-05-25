@@ -1,78 +1,106 @@
-# Food Ordering System
+# 🍽️ Food Ordering System
 
-A **CLI-based** food ordering application in **Python** with full **MySQL** persistence. Built with **OOP** layering: models, repositories, services, and a command-line interface.
+A **CLI-based food ordering application** built in Python with full MySQL persistence. Demonstrates clean layered architecture — models, repositories, services, and a terminal interface — with real-world features like password hashing, cart management, transactional order placement, and a kitchen workflow.
 
-## Features
+---
 
-- User registration and login (password hashing)
+## ✨ Features
+
+**Customer side**
+- Register and login with hashed passwords
 - Browse full menu or filter by category
-- Shopping cart — add, view, remove items
-- Place orders (persisted with relational integrity)
-- **Order status lifecycle**: Pending → Confirmed → Completed (or Cancelled)
-- Track order status, cancel orders, filter history by status
-- Kitchen menu for staff to advance order status
+- Cart management — add, view, remove items
+- Place orders persisted with full relational integrity
+- View order history, filter by status, cancel pending/confirmed orders
+- Track the status and next expected step for any order
 
-## Tech Stack
+**Kitchen / Staff side**
+- Confirm, complete, or cancel any order by ID
+- Full status lifecycle enforcement
 
-| Layer        | Technology              |
-|-------------|-------------------------|
-| Language    | Python 3.10+            |
-| Database    | MySQL 8+                |
-| Connector   | mysql-connector-python  |
-| Interface   | CLI (stdin/stdout)      |
+---
 
-## Database Schema
+## 🛠️ Tech Stack
+
+| Layer      | Technology               |
+|------------|--------------------------|
+| Language   | Python 3.10+             |
+| Database   | MySQL 8+                 |
+| Connector  | mysql-connector-python   |
+| Config     | python-dotenv            |
+| Interface  | CLI (stdin / stdout)     |
+
+---
+
+## 🗄️ Database Schema
 
 ```
 users ──────< orders ──────< order_items >────── menu_items
 ```
 
-| Table         | Purpose                                      |
-|---------------|----------------------------------------------|
-| `users`       | Accounts (username, email, password hash)    |
-| `menu_items`  | Food catalog with price and category         |
-| `orders`      | Orders linked to users                       |
-| `order_items` | Line items (qty, unit price snapshot)        |
+| Table         | Purpose                                        |
+|---------------|------------------------------------------------|
+| `users`       | Accounts — username, email, bcrypt hash        |
+| `menu_items`  | Food catalog with price, category, availability|
+| `orders`      | Orders linked to users with status tracking    |
+| `order_items` | Line items — quantity + unit price snapshot    |
 
-Foreign keys enforce referential integrity between all related tables.
+All foreign keys are enforced at the database level. Orders and their line items are inserted in a **single transaction** to keep totals consistent.
 
-## Project Structure
+---
+
+## 📁 Project Structure
 
 ```
-Food Ordering System/
-├── main.py                 # Entry point
-├── config.py               # Environment-based DB config
-├── schema.sql              # MySQL DDL + seed menu
+Food-Ordering-System/
+├── main.py                  # Entry point
+├── config.py                # .env-based DB config
+├── schema.sql               # DDL + seed menu data
+├── requirements.txt
+├── .env.example
 ├── database/
-│   └── connection.py       # Connection & transaction manager
-├── models/                 # Domain entities (dataclasses)
-├── repositories/           # Data access (SQL)
-├── services/               # Business logic
+│   └── connection.py        # Connection & transaction manager
+├── models/                  # Domain dataclasses (User, MenuItem, Order, OrderItem)
+├── repositories/            # Pure SQL — no business logic
+├── services/                # Auth, menu, cart, order logic
 └── cli/
-    └── app.py              # Interactive menus
+    └── app.py               # Interactive menus, delegates to services
 ```
 
-## Setup
+---
 
-### 1. Prerequisites
+## 🚀 Setup
 
+### Prerequisites
 - Python 3.10+
 - MySQL Server 8+
 
-### 2. Install dependencies
+### 1. Clone the repo
 
 ```bash
-cd "Food Ordering System"
+git clone https://github.com/satwik88/Food-Ordering-System.git
+cd Food-Ordering-System
+```
+
+### 2. Create and activate a virtual environment
+
+```bash
 python -m venv venv
-venv\Scripts\activate          # Windows
+venv\Scripts\activate        # Windows
+# source venv/bin/activate   # macOS / Linux
+```
+
+### 3. Install dependencies
+
+```bash
 pip install -r requirements.txt
 ```
 
-### 3. Configure database
+### 4. Configure environment
 
-Copy `.env.example` to `.env` and set your MySQL credentials:
+Copy `.env.example` to `.env` and fill in your MySQL credentials:
 
-```
+```env
 DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
@@ -80,7 +108,7 @@ DB_PASSWORD=your_password
 DB_NAME=food_ordering_db
 ```
 
-### 4. Create schema
+### 5. Create the database schema
 
 ```bash
 mysql -u root -p < schema.sql
@@ -88,47 +116,44 @@ mysql -u root -p < schema.sql
 
 This creates `food_ordering_db`, all tables, indexes, foreign keys, and sample menu items.
 
-### 5. Run the app
+### 6. Run the app
 
 ```bash
 python main.py
 ```
 
-## Usage Flow
+---
 
-1. **Register** or **Login**
-2. **Browse menu** — note item IDs
-3. **Add to cart** — enter ID and quantity
-4. **Place order** — confirm checkout
-5. **Order history** — review past orders (filter by status)
-6. **Track order status** — check current status and next steps
-7. **Cancel order** — cancel pending or confirmed orders
-8. **Kitchen** (staff) — confirm, complete, or cancel any order by ID
-
-### Status workflow
+## 🔄 Order Status Lifecycle
 
 ```
 pending ──► confirmed ──► completed
-   │            │
-   └────────────┴──► cancelled
+   │             │
+   └─────────────┴──► cancelled
 ```
 
-| Status    | Meaning                          |
-|-----------|----------------------------------|
-| Pending   | Just placed, awaiting kitchen    |
-| Confirmed | Kitchen accepted the order       |
-| Completed | Order fulfilled                  |
-| Cancelled | Order cancelled                  |
+| Status      | Meaning                          |
+|-------------|----------------------------------|
+| `pending`   | Just placed, awaiting kitchen    |
+| `confirmed` | Kitchen accepted the order       |
+| `completed` | Order fulfilled and delivered    |
+| `cancelled` | Cancelled by customer or kitchen |
 
-## Architecture (OOP)
+---
 
-- **Models** — `User`, `MenuItem`, `Order`, `OrderItem` dataclasses
-- **Repositories** — encapsulate SQL; no business rules
-- **Services** — auth, menu, cart/order logic
-- **CLI** — presentation only; delegates to services
+## 🏗️ Architecture (OOP Layers)
 
-Orders and order items are inserted in a **single transaction** so totals and line items stay consistent.
+| Layer            | Responsibility                                     |
+|------------------|----------------------------------------------------|
+| **Models**       | Pure dataclasses — `User`, `MenuItem`, `Order`, `OrderItem` |
+| **Repositories** | All SQL queries; no business rules leak here       |
+| **Services**     | Auth, menu browsing, cart logic, order placement   |
+| **CLI**          | Presentation only; calls services, never the DB    |
 
-## License
+This separation means the database can be swapped out or the CLI replaced with a web frontend without touching business logic.
 
-MIT — use freely for learning and projects.
+---
+
+## 📄 License
+
+MIT — free to use for learning and projects.
